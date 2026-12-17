@@ -1,0 +1,1824 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Christmas Adventure 🎄</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    overflow: hidden;
+    background: #020711;
+    font-family: Georgia, serif;
+    color: white;
+}
+
+canvas {
+    display: block;
+}
+
+#ui {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 10;
+}
+
+#vignette {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(
+        circle,
+        transparent 35%,
+        rgba(0,0,0,0.25) 75%,
+        rgba(0,0,0,0.65) 100%
+    );
+}
+
+#crosshair {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: white;
+    box-shadow: 0 0 8px white;
+    transform: translate(-50%, -50%);
+}
+
+#hint {
+    position: absolute;
+    top: 58%;
+    left: 50%;
+    transform: translateX(-50%);
+    color: #f5e4c4;
+    font-size: 15px;
+    letter-spacing: 1px;
+    text-shadow: 0 0 10px black;
+    text-align: center;
+}
+
+#dialogue {
+    position: absolute;
+    bottom: 5%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(850px, 92%);
+    padding: 25px 30px;
+    background: linear-gradient(
+        135deg,
+        rgba(12,19,31,0.96),
+        rgba(25,35,49,0.96)
+    );
+    border: 1px solid rgba(232,194,130,0.65);
+    box-shadow: 0 0 35px rgba(0,0,0,0.7);
+    border-radius: 8px;
+    display: none;
+    pointer-events: auto;
+    backdrop-filter: blur(10px);
+}
+
+#speaker {
+    color: #e8c282;
+    font-size: 20px;
+    margin-bottom: 15px;
+    letter-spacing: 2px;
+}
+
+#text {
+    font-size: 19px;
+    line-height: 1.8;
+    color: #f4eee5;
+    min-height: 50px;
+}
+
+#choices {
+    margin-top: 20px;
+    display: flex;
+    justify-content: flex-end;
+}
+
+button {
+    background: rgba(198,149,80,0.15);
+    border: 1px solid #d8b475;
+    color: #f5d7a0;
+    padding: 12px 25px;
+    cursor: pointer;
+    font-family: Georgia, serif;
+    font-size: 17px;
+    transition: 0.25s;
+}
+
+button:hover {
+    background: #c49a60;
+    color: #111;
+    box-shadow: 0 0 20px rgba(220,180,100,0.4);
+}
+
+#startScreen {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background:
+        radial-gradient(
+            circle at center,
+            rgba(16,37,51,0.45),
+            rgba(1,5,12,0.96)
+        );
+    text-align: center;
+}
+
+#startScreen h1 {
+    font-size: clamp(35px, 7vw, 75px);
+    color: #e8d3a7;
+    text-shadow: 0 0 30px #9a7744;
+    font-weight: normal;
+    margin-bottom: 20px;
+}
+
+#startScreen p {
+    color: #c5d2dc;
+    letter-spacing: 3px;
+    margin-bottom: 40px;
+}
+
+#fade {
+    position: fixed;
+    inset: 0;
+    background: black;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 25;
+    transition: opacity 2s ease;
+}
+
+#ending {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    display: none;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+    background: rgba(2,8,15,0.25);
+    backdrop-filter: blur(3px);
+    opacity: 0;
+    transition: opacity 3s;
+    pointer-events: none;
+}
+
+#ending h1 {
+    font-size: clamp(40px, 8vw, 95px);
+    font-weight: normal;
+    color: #f7e6bd;
+    text-shadow:
+        0 0 15px #d9aa68,
+        0 0 40px #a67a45;
+    animation: glow 3s infinite alternate;
+}
+
+#ending p {
+    margin-top: 25px;
+    letter-spacing: 5px;
+    color: #d9e8ee;
+}
+
+@keyframes glow {
+    from { opacity: 0.7; }
+    to { opacity: 1; }
+}
+
+#mobileControls {
+    position: absolute;
+    bottom: 20px;
+    left: 20px;
+    display: none;
+    pointer-events: auto;
+}
+
+#mobileControls button {
+    width: 55px;
+    height: 55px;
+    padding: 0;
+    margin: 3px;
+    border-radius: 10px;
+    background: rgba(20,30,40,0.7);
+}
+
+#lookControls {
+    position: absolute;
+    right: 20px;
+    bottom: 25px;
+    display: none;
+    pointer-events: auto;
+}
+
+@media (pointer: coarse) {
+    #mobileControls,
+    #lookControls {
+        display: block;
+    }
+
+    #hint {
+        top: 53%;
+    }
+
+    #dialogue {
+        bottom: 12%;
+        padding: 18px;
+    }
+
+    #text {
+        font-size: 16px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div id="startScreen">
+    <h1>Christmas Adventure</h1>
+    <p>A WINTER TALE</p>
+    <button id="startBtn">Bắt đầu hành trình ✨</button>
+</div>
+
+<div id="ui">
+    <div id="vignette"></div>
+    <div id="crosshair"></div>
+    <div id="hint"></div>
+
+    <div id="dialogue">
+        <div id="speaker">Ông già Noel</div>
+        <div id="text"></div>
+        <div id="choices">
+            <button id="nextBtn">Tiếp tục →</button>
+        </div>
+    </div>
+
+    <div id="mobileControls">
+        <div>
+            <button data-key="KeyW">↑</button>
+        </div>
+        <div>
+            <button data-key="KeyA">←</button>
+            <button data-key="KeyS">↓</button>
+            <button data-key="KeyD">→</button>
+        </div>
+    </div>
+
+    <div id="lookControls">
+        <button id="leftLook">◀</button>
+        <button id="rightLook">▶</button>
+    </div>
+</div>
+
+<div id="fade"></div>
+
+<div id="ending">
+    <h1>Merry Christmas</h1>
+    <p>May your wishes find their way home.</p>
+</div>
+
+<script type="module">
+
+import * as THREE from
+"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
+
+/* =========================================
+   CORE
+========================================= */
+
+const scene = new THREE.Scene();
+
+scene.background = new THREE.Color(0x07111e);
+scene.fog = new THREE.FogExp2(0x07111e, 0.018);
+
+const camera = new THREE.PerspectiveCamera(
+    75,
+    window.innerWidth / window.innerHeight,
+    0.1,
+    250
+);
+
+camera.position.set(0, 1.7, 12);
+scene.add(camera);
+
+const renderer = new THREE.WebGLRenderer({
+    antialias: true,
+    powerPreference: "high-performance"
+});
+
+renderer.setSize(
+    window.innerWidth,
+    window.innerHeight
+);
+
+renderer.setPixelRatio(
+    Math.min(window.devicePixelRatio, 1.7)
+);
+
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+
+document.body.appendChild(renderer.domElement);
+
+const clock = new THREE.Clock();
+
+let sceneMode = "outside";
+let dialogueStep = 0;
+let dialogueOpen = false;
+let endingStarted = false;
+
+let yaw = 0;
+let pitch = 0;
+
+const keys = {};
+const colliders = [];
+
+const objects = [];
+
+const snowParticles = [];
+const snowCount = 1700;
+
+/* =========================================
+   LIGHTING
+========================================= */
+
+const ambient = new THREE.HemisphereLight(
+    0x9cb9df,
+    0x182017,
+    1.25
+);
+
+scene.add(ambient);
+
+const moonLight = new THREE.DirectionalLight(
+    0xc4d9ff,
+    1.7
+);
+
+moonLight.position.set(20, 30, -20);
+scene.add(moonLight);
+
+const moon = new THREE.Mesh(
+    new THREE.SphereGeometry(2, 24, 24),
+    new THREE.MeshBasicMaterial({
+        color: 0xe5edff
+    })
+);
+
+moon.position.set(-35, 38, -70);
+scene.add(moon);
+
+/* =========================================
+   MATERIALS
+========================================= */
+
+function mat(color, roughness = 0.85) {
+    return new THREE.MeshStandardMaterial({
+        color,
+        roughness
+    });
+}
+
+const snowMat = mat(0xe7f0f6);
+const woodMat = mat(0x493021);
+const darkWood = mat(0x26180f);
+const roofMat = mat(0x34221b);
+const pineMat = mat(0x102d20);
+const pineDark = mat(0x183b2a);
+const rockMat = mat(0x41474a);
+const wallMat = mat(0x68472e);
+
+/* =========================================
+   HELPER
+========================================= */
+
+function box(
+    x, y, z,
+    sx, sy, sz,
+    material,
+    cast = true,
+    receive = true
+) {
+    const mesh = new THREE.Mesh(
+        new THREE.BoxGeometry(sx, sy, sz),
+        material
+    );
+
+    mesh.position.set(x, y, z);
+
+    mesh.castShadow = cast;
+    mesh.receiveShadow = receive;
+
+    scene.add(mesh);
+
+    objects.push(mesh);
+
+    return mesh;
+}
+
+function cylinder(
+    x, y, z,
+    r1, r2, height,
+    material,
+    segments = 10
+) {
+    const mesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(
+            r1, r2, height, segments
+        ),
+        material
+    );
+
+    mesh.position.set(x, y, z);
+
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+
+    scene.add(mesh);
+
+    return mesh;
+}
+
+function sphere(
+    x, y, z,
+    radius,
+    material
+) {
+    const mesh = new THREE.Mesh(
+        new THREE.SphereGeometry(radius, 18, 14),
+        material
+    );
+
+    mesh.position.set(x, y, z);
+
+    mesh.castShadow = true;
+
+    scene.add(mesh);
+
+    return mesh;
+}
+
+/* =========================================
+   SNOW GROUND
+========================================= */
+
+box(
+    0, -0.45, -35,
+    180, 1, 180,
+    snowMat
+);
+
+/* =========================================
+   CHRISTMAS FOREST
+========================================= */
+
+function createTree(x, z, scale = 1) {
+
+    cylinder(
+        x, 1.5 * scale, z,
+        0.25 * scale,
+        0.45 * scale,
+        3 * scale,
+        darkWood,
+        8
+    );
+
+    for (let i = 0; i < 4; i++) {
+
+        const radius = (2.1 - i * 0.42) * scale;
+
+        const cone = new THREE.Mesh(
+            new THREE.ConeGeometry(
+                radius,
+                3 * scale,
+                9
+            ),
+            i % 2 ? pineMat : pineDark
+        );
+
+        cone.position.set(
+            x,
+            (2.2 + i * 1.45) * scale,
+            z
+        );
+
+        cone.castShadow = true;
+        cone.receiveShadow = true;
+
+        scene.add(cone);
+
+        const snowLayer = new THREE.Mesh(
+            new THREE.ConeGeometry(
+                radius * 0.96,
+                3 * scale,
+                9
+            ),
+            snowMat
+        );
+
+        snowLayer.position.set(
+            x,
+            (2.35 + i * 1.45) * scale,
+            z
+        );
+
+        snowLayer.scale.set(
+            1,
+            0.88,
+            1
+        );
+
+        scene.add(snowLayer);
+    }
+}
+
+for (let i = 0; i < 100; i++) {
+
+    const angle = Math.random() * Math.PI * 2;
+    const radius = 20 + Math.random() * 70;
+
+    createTree(
+        Math.cos(angle) * radius,
+        Math.sin(angle) * radius - 25,
+        0.7 + Math.random() * 1.4
+    );
+}
+
+/* =========================================
+   CABIN
+========================================= */
+
+const cabin = new THREE.Group();
+
+scene.add(cabin);
+
+// Floor
+const floor = box(
+    0, 0.15, 0,
+    9, 0.4, 8,
+    darkWood
+);
+
+// Back wall
+box(
+    0, 2.5, -4,
+    9, 5, 0.4,
+    wallMat
+);
+
+// Side walls
+box(
+    -4.5, 2.5, 0,
+    0.4, 5, 8,
+    wallMat
+);
+
+box(
+    4.5, 2.5, 0,
+    0.4, 5, 8,
+    wallMat
+);
+
+// Roof
+const roofLeft = new THREE.Mesh(
+    new THREE.BoxGeometry(5.5, 0.5, 9),
+    roofMat
+);
+
+roofLeft.position.set(-2.1, 5.1, 0);
+roofLeft.rotation.z = 0.55;
+roofLeft.castShadow = true;
+
+scene.add(roofLeft);
+
+const roofRight = new THREE.Mesh(
+    new THREE.BoxGeometry(5.5, 0.5, 9),
+    roofMat
+);
+
+roofRight.position.set(2.1, 5.1, 0);
+roofRight.rotation.z = -0.55;
+roofRight.castShadow = true;
+
+scene.add(roofRight);
+
+// Front wall with doorway gap
+box(
+    -2.6, 2.5, 4,
+    3.8, 5, 0.4,
+    wallMat
+);
+
+box(
+    2.6, 2.5, 4,
+    3.8, 5, 0.4,
+    wallMat
+);
+
+box(
+    0, 4.5, 4,
+    1.5, 1, 0.4,
+    wallMat
+);
+
+// Door
+const door = box(
+    0, 1.7, 4.1,
+    1.45, 3.4, 0.15,
+    darkWood
+);
+
+const handle = sphere(
+    0.52, 1.7, 4.22,
+    0.09,
+    mat(0xd7b46c)
+);
+
+// Windows
+const windowMat = new THREE.MeshBasicMaterial({
+    color: 0xffb74a
+});
+
+box(
+    -3, 2.7, 4.23,
+    1, 1.2, 0.05,
+    windowMat,
+    false,
+    false
+);
+
+box(
+    3, 2.7, 4.23,
+    1, 1.2, 0.05,
+    windowMat,
+    false,
+    false
+);
+
+const windowLight = new THREE.PointLight(
+    0xffa43b,
+    8,
+    20
+);
+
+windowLight.position.set(0, 3, 3.8);
+scene.add(windowLight);
+
+// Chimney
+box(
+    2.7, 6, -2,
+    1, 2.5, 1,
+    rockMat
+);
+
+// Snow roof
+box(
+    -2.1, 5.4, 0,
+    5.5, 0.15, 9,
+    snowMat,
+    false
+);
+
+box(
+    2.1, 5.4, 0,
+    5.5, 0.15, 9,
+    snowMat,
+    false
+);
+
+/* =========================================
+   CABIN LIGHTS
+========================================= */
+
+const porchLight = new THREE.PointLight(
+    0xffb85c,
+    6,
+    12
+);
+
+porchLight.position.set(0, 3, 5);
+scene.add(porchLight);
+
+/* =========================================
+   SANTA CLAUS
+========================================= */
+
+const santa = new THREE.Group();
+
+scene.add(santa);
+
+const redMat = mat(0x8c1018);
+const skinMat = mat(0xe0a77c);
+const whiteMat = mat(0xe7e3dc);
+const beltMat = mat(0x20160f);
+const blackMat = mat(0x171719);
+
+// Santa sits facing the front of the room
+santa.position.set(0, 0, -1.2);
+
+// Body
+const body = new THREE.Mesh(
+    new THREE.CylinderGeometry(
+        0.75, 0.9, 1.7, 16
+    ),
+    redMat
+);
+
+body.position.set(0, 1.5, 0);
+body.castShadow = true;
+
+santa.add(body);
+
+// Legs
+const leg1 = new THREE.Mesh(
+    new THREE.CylinderGeometry(
+        0.28, 0.3, 1.1, 12
+    ),
+    redMat
+);
+
+leg1.position.set(-0.4, 0.75, 0.35);
+leg1.rotation.x = -0.7;
+
+santa.add(leg1);
+
+const leg2 = leg1.clone();
+
+leg2.position.set(0.4, 0.75, 0.35);
+
+santa.add(leg2);
+
+// Head
+const head = new THREE.Mesh(
+    new THREE.SphereGeometry(0.58, 20, 20),
+    skinMat
+);
+
+head.position.set(0, 2.75, 0);
+head.castShadow = true;
+
+santa.add(head);
+
+// Beard
+const beard = new THREE.Mesh(
+    new THREE.SphereGeometry(
+        0.52, 18, 18
+    ),
+    whiteMat
+);
+
+beard.scale.set(1, 0.8, 0.8);
+beard.position.set(0, 2.45, 0.35);
+
+santa.add(beard);
+
+// Nose
+const nose = new THREE.Mesh(
+    new THREE.SphereGeometry(0.13, 12, 12),
+    skinMat
+);
+
+nose.position.set(0, 2.65, 0.55);
+
+santa.add(nose);
+
+// Eyes
+sphere(
+    -0.2, 2.85, 0.5,
+    0.07,
+    blackMat
+);
+
+sphere(
+    0.2, 2.85, 0.5,
+    0.07,
+    blackMat
+);
+
+// Hat
+const hat = new THREE.Mesh(
+    new THREE.ConeGeometry(
+        0.52, 1.1, 16
+    ),
+    redMat
+);
+
+hat.position.set(0, 3.55, 0);
+hat.rotation.z = -0.15;
+
+santa.add(hat);
+
+// Hat pompom
+sphere(
+    -0.12, 4.08, 0,
+    0.17,
+    whiteMat
+);
+
+// Hat rim
+const rim = new THREE.Mesh(
+    new THREE.TorusGeometry(
+        0.47, 0.12, 10, 24
+    ),
+    whiteMat
+);
+
+rim.position.set(0, 3.25, 0);
+rim.rotation.x = Math.PI / 2;
+
+santa.add(rim);
+
+// Arms
+const arm1 = new THREE.Mesh(
+    new THREE.CylinderGeometry(
+        0.23, 0.25, 1.2, 12
+    ),
+    redMat
+);
+
+arm1.position.set(-0.85, 1.7, 0.15);
+arm1.rotation.z = -0.9;
+
+santa.add(arm1);
+
+const arm2 = arm1.clone();
+
+arm2.position.x = 0.85;
+arm2.rotation.z = 0.9;
+
+santa.add(arm2);
+
+// Hands
+sphere(
+    -1.2, 1.2, 0.2,
+    0.22,
+    skinMat
+);
+
+sphere(
+    1.2, 1.2, 0.2,
+    0.22,
+    skinMat
+);
+
+// Belt
+const belt = new THREE.Mesh(
+    new THREE.TorusGeometry(
+        0.72, 0.09, 10, 20
+    ),
+    beltMat
+);
+
+belt.position.set(0, 1.1, 0);
+belt.rotation.x = Math.PI / 2;
+
+santa.add(belt);
+
+// Santa chair
+box(
+    0, 1, -1.3,
+    2.4, 0.3, 2,
+    woodMat
+);
+
+box(
+    0, 2.1, -2.2,
+    2.4, 2.5, 0.3,
+    woodMat
+);
+
+// Fireplace
+box(
+    -2.8, 0.7, -3,
+    2.1, 1.4, 1,
+    rockMat
+);
+
+box(
+    -2.8, 1.6, -3,
+    2.3, 0.2, 1.2,
+    rockMat
+);
+
+// Logs
+cylinder(
+    -2.8, 0.8, -3,
+    0.15, 0.15, 1.3,
+    darkWood
+);
+
+cylinder(
+    -2.8, 0.9, -3,
+    0.15, 0.15, 1.3,
+    darkWood
+);
+
+// Flames
+const flames = [];
+
+for (let i = 0; i < 5; i++) {
+
+    const flame = new THREE.Mesh(
+        new THREE.ConeGeometry(
+            0.2 + Math.random() * 0.1,
+            0.8 + Math.random() * 0.5,
+            8
+        ),
+        new THREE.MeshBasicMaterial({
+            color: i % 2
+                ? 0xff5b16
+                : 0xffbb27
+        })
+    );
+
+    flame.position.set(
+        -3 + Math.random() * 0.6,
+        1 + Math.random() * 0.3,
+        -2.6
+    );
+
+    scene.add(flame);
+
+    flames.push(flame);
+}
+
+const fireLight = new THREE.PointLight(
+    0xff7020,
+    9,
+    15
+);
+
+fireLight.position.set(
+    -2.8, 1.5, -2.5
+);
+
+scene.add(fireLight);
+
+// Fireplace glow
+const fireGlow = new THREE.Mesh(
+    new THREE.SphereGeometry(1.4, 16, 16),
+    new THREE.MeshBasicMaterial({
+        color: 0xff5511,
+        transparent: true,
+        opacity: 0.1
+    })
+);
+
+fireGlow.position.set(
+    -2.8, 1.4, -2.5
+);
+
+scene.add(fireGlow);
+
+/* =========================================
+   LOG SEAT FOR PLAYER
+========================================= */
+
+cylinder(
+    1.8, 0.35, 0.3,
+    0.55, 0.55, 0.8,
+    darkWood,
+    12
+);
+
+/* =========================================
+   SNOW PARTICLES
+========================================= */
+
+const snowGeo = new THREE.BufferGeometry();
+
+const snowPositions = new Float32Array(
+    snowCount * 3
+);
+
+for (let i = 0; i < snowCount; i++) {
+
+    snowPositions[i * 3] =
+        (Math.random() - 0.5) * 130;
+
+    snowPositions[i * 3 + 1] =
+        Math.random() * 60;
+
+    snowPositions[i * 3 + 2] =
+        (Math.random() - 0.5) * 130;
+}
+
+snowGeo.setAttribute(
+    "position",
+    new THREE.BufferAttribute(
+        snowPositions, 3
+    )
+);
+
+const snow = new THREE.Points(
+    snowGeo,
+    new THREE.PointsMaterial({
+        color: 0xffffff,
+        size: 0.11,
+        transparent: true,
+        opacity: 0.85
+    })
+);
+
+scene.add(snow);
+
+/* =========================================
+   FINAL CHRISTMAS TREE
+========================================= */
+
+const finalTree = new THREE.Group();
+
+scene.add(finalTree);
+
+finalTree.position.set(0, 0, -3);
+
+for (let i = 0; i < 6; i++) {
+
+    const cone = new THREE.Mesh(
+        new THREE.ConeGeometry(
+            2.4 - i * 0.36,
+            2.4,
+            12
+        ),
+        new THREE.MeshStandardMaterial({
+            color: 0x14512c,
+            roughness: 0.7
+        })
+    );
+
+    cone.position.y = 1.2 + i * 1.3;
+
+    finalTree.add(cone);
+}
+
+// Tree lights
+const lightColors = [
+    0xff2020,
+    0xffcc33,
+    0x29aaff,
+    0xff33aa,
+    0xffffff
+];
+
+for (let i = 0; i < 70; i++) {
+
+    const y = 0.6 + Math.random() * 7;
+
+    const radius = 2.3 - y * 0.25;
+
+    const angle = Math.random() * Math.PI * 2;
+
+    const bulb = new THREE.Mesh(
+        new THREE.SphereGeometry(
+            0.07, 8, 8
+        ),
+        new THREE.MeshBasicMaterial({
+            color: lightColors[
+                Math.floor(
+                    Math.random() *
+                    lightColors.length
+                )
+            ]
+        })
+    );
+
+    bulb.position.set(
+        Math.cos(angle) * radius,
+        y,
+        Math.sin(angle) * radius
+    );
+
+    finalTree.add(bulb);
+}
+
+// Star
+const star = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.45),
+    new THREE.MeshBasicMaterial({
+        color: 0xffe8a0
+    })
+);
+
+star.position.y = 8.2;
+
+finalTree.add(star);
+
+// Gifts
+for (let i = 0; i < 12; i++) {
+
+    const gift = new THREE.Mesh(
+        new THREE.BoxGeometry(
+            0.7, 0.6, 0.7
+        ),
+        mat(
+            [
+                0x9b1724,
+                0x166f45,
+                0xcaa34a
+            ][i % 3]
+        )
+    );
+
+    gift.position.set(
+        (Math.random() - 0.5) * 5,
+        0.3,
+        (Math.random() - 0.5) * 3
+    );
+
+    finalTree.add(gift);
+}
+
+finalTree.visible = false;
+
+/* =========================================
+   PLAYER MOVEMENT
+========================================= */
+
+const playerSpeed = 4.5;
+
+let velocity = new THREE.Vector3();
+
+let playerTarget = new THREE.Vector3(
+    0, 1.7, 12
+);
+
+function updateMovement(dt) {
+
+    if (
+        dialogueOpen ||
+        endingStarted
+    ) return;
+
+    const forward = new THREE.Vector3(
+        -Math.sin(yaw),
+        0,
+        -Math.cos(yaw)
+    );
+
+    const right = new THREE.Vector3(
+        Math.cos(yaw),
+        0,
+        -Math.sin(yaw)
+    );
+
+    velocity.set(0, 0, 0);
+
+    if (keys.KeyW) velocity.add(forward);
+    if (keys.KeyS) velocity.sub(forward);
+    if (keys.KeyD) velocity.add(right);
+    if (keys.KeyA) velocity.sub(right);
+
+    if (velocity.lengthSq() > 0) {
+
+        velocity.normalize();
+
+        playerTarget.addScaledVector(
+            velocity,
+            playerSpeed * dt
+        );
+    }
+
+    // Prevent walking through cabin walls
+    if (sceneMode === "outside") {
+
+        playerTarget.x = THREE.MathUtils.clamp(
+            playerTarget.x,
+            -80, 80
+        );
+
+        playerTarget.z = THREE.MathUtils.clamp(
+            playerTarget.z,
+            -100, 100
+        );
+
+    } else {
+
+        playerTarget.x = THREE.MathUtils.clamp(
+            playerTarget.x,
+            -3.5, 3.5
+        );
+
+        playerTarget.z = THREE.MathUtils.clamp(
+            playerTarget.z,
+            -3.5, 3.5
+        );
+    }
+
+    camera.position.lerp(
+        new THREE.Vector3(
+            playerTarget.x,
+            playerTarget.y,
+            playerTarget.z
+        ),
+        1 - Math.exp(-12 * dt)
+    );
+}
+
+/* =========================================
+   LOOK AROUND
+========================================= */
+
+document.addEventListener(
+    "mousemove",
+    e => {
+
+        if (
+            document.pointerLockElement !==
+            renderer.domElement
+        ) return;
+
+        yaw -= e.movementX * 0.002;
+
+        pitch -= e.movementY * 0.002;
+
+        pitch = THREE.MathUtils.clamp(
+            pitch,
+            -1.4, 1.4
+        );
+    }
+);
+
+document.addEventListener(
+    "keydown",
+    e => {
+
+        keys[e.code] = true;
+
+        if (
+            e.code === "KeyE" ||
+            e.code === "Space"
+        ) {
+            interact();
+        }
+    }
+);
+
+document.addEventListener(
+    "keyup",
+    e => {
+        keys[e.code] = false;
+    }
+);
+
+renderer.domElement.addEventListener(
+    "click",
+    () => {
+
+        if (
+            !dialogueOpen &&
+            !endingStarted
+        ) {
+            renderer.domElement
+                .requestPointerLock?.();
+        }
+    }
+);
+
+/* =========================================
+   MOBILE LOOK
+========================================= */
+
+document.getElementById(
+    "leftLook"
+).addEventListener(
+    "click",
+    () => yaw += 0.2
+);
+
+document.getElementById(
+    "rightLook"
+).addEventListener(
+    "click",
+    () => yaw -= 0.2
+);
+
+document.querySelectorAll(
+    "[data-key]"
+).forEach(button => {
+
+    const key = button.dataset.key;
+
+    button.addEventListener(
+        "pointerdown",
+        e => {
+            e.preventDefault();
+            keys[key] = true;
+        }
+    );
+
+    button.addEventListener(
+        "pointerup",
+        () => keys[key] = false
+    );
+
+    button.addEventListener(
+        "pointerleave",
+        () => keys[key] = false
+    );
+});
+
+/* =========================================
+   START
+========================================= */
+
+document.getElementById(
+    "startBtn"
+).addEventListener(
+    "click",
+    () => {
+
+        document.getElementById(
+            "startScreen"
+        ).style.display = "none";
+
+        renderer.domElement
+            .requestPointerLock?.();
+
+        playerTarget.set(
+            0, 1.7, 12
+        );
+    }
+);
+
+/* =========================================
+   INTERACTION
+========================================= */
+
+const hint = document.getElementById("hint");
+
+const dialogue = document.getElementById(
+    "dialogue"
+);
+
+const speaker = document.getElementById(
+    "speaker"
+);
+
+const text = document.getElementById(
+    "text"
+);
+
+const nextBtn = document.getElementById(
+    "nextBtn"
+);
+
+function showDialogue(
+    name,
+    message,
+    buttonText = "Tiếp tục →"
+) {
+
+    dialogueOpen = true;
+
+    document.exitPointerLock?.();
+
+    speaker.textContent = name;
+
+    text.textContent = message;
+
+    nextBtn.textContent = buttonText;
+
+    dialogue.style.display = "block";
+}
+
+function hideDialogue() {
+
+    dialogue.style.display = "none";
+
+    dialogueOpen = false;
+}
+
+function interact() {
+
+    if (dialogueOpen) return;
+
+    if (sceneMode === "outside") {
+
+        const distance = camera.position.distanceTo(
+            new THREE.Vector3(0, 1.7, 4)
+        );
+
+        if (distance < 5) {
+
+            showDialogue(
+                "Cánh cửa gỗ",
+                "Cốc... cốc... cốc..."
+            );
+
+            nextBtn.textContent =
+                "Mở cửa →";
+
+            dialogueStep = 0;
+        }
+
+    } else if (
+        sceneMode === "inside" &&
+        dialogueStep === -1
+    ) {
+
+        showDialogue(
+            "Ông già Noel",
+            "Ho... ho... ho! Chào cháu. Ngoài trời lạnh lắm phải không? Hãy vào đây, ngồi xuống bên cạnh ta."
+        );
+
+        dialogueStep = 1;
+    }
+}
+
+/* =========================================
+   DIALOGUE STORY
+========================================= */
+
+nextBtn.addEventListener(
+    "click",
+    async () => {
+
+        if (sceneMode === "outside") {
+
+            if (dialogueStep === 0) {
+
+                hideDialogue();
+
+                await transition();
+
+                sceneMode = "inside";
+
+                playerTarget.set(
+                    0, 1.7, 3
+                );
+
+                camera.position.copy(
+                    playerTarget
+                );
+
+                yaw = Math.PI;
+
+                showDialogue(
+                    "Ông già Noel",
+                    "Ho... ho... ho! Chào cháu. Ngoài trời lạnh lắm phải không? Hãy vào đây, ngồi xuống bên cạnh ta."
+                );
+
+                dialogueStep = 1;
+
+                return;
+            }
+        }
+
+        if (dialogueStep === 1) {
+
+            showDialogue(
+                "Ông già Noel",
+                "Ta đã chuẩn bị rất nhiều món quà cho đêm Giáng Sinh này. Cháu có thích món quà của mình không?"
+            );
+
+            dialogueStep = 2;
+
+            return;
+        }
+
+        if (dialogueStep === 2) {
+
+            showDialogue(
+                "Ông già Noel",
+                "Ta từng nghe kể về một cậu bé. Cậu ấy không mong có những món quà đắt tiền, cũng chẳng cần những thứ xa hoa."
+            );
+
+            dialogueStep = 3;
+
+            return;
+        }
+
+        if (dialogueStep === 3) {
+
+            showDialogue(
+                "Ông già Noel",
+                "Điều duy nhất cậu bé mong muốn... là cô gái mà cậu yêu có thể luôn được hạnh phúc và bình yên. Dù thế giới ngoài kia có lạnh lẽo đến đâu, cậu vẫn mong cô ấy có thể mỉm cười."
+            );
+
+            dialogueStep = 4;
+
+            return;
+        }
+
+        if (dialogueStep === 4) {
+
+            showDialogue(
+                "Ông già Noel",
+                "Cháu biết không? Đôi khi món quà quý giá nhất không nằm trong chiếc hộp được gói bằng giấy đẹp đẽ. Nó nằm trong những điều chân thành mà người ta dành cho nhau."
+            );
+
+            dialogueStep = 5;
+
+            return;
+        }
+
+        if (dialogueStep === 5) {
+
+            showDialogue(
+                "Ông già Noel",
+                "Có lẽ... cậu bé ấy đã tìm thấy món quà quý giá nhất của riêng mình rồi.",
+                "..."
+            );
+
+            dialogueStep = 6;
+
+            return;
+        }
+
+        if (dialogueStep === 6) {
+
+            hideDialogue();
+
+            await transition();
+
+            beginEnding();
+        }
+    }
+);
+
+/* =========================================
+   MAGIC TRANSITION
+========================================= */
+
+function transition() {
+
+    return new Promise(resolve => {
+
+        const fade = document.getElementById(
+            "fade"
+        );
+
+        fade.style.opacity = "1";
+
+        setTimeout(() => {
+
+            resolve();
+
+            fade.style.opacity = "0";
+
+        }, 2000);
+    });
+}
+
+/* =========================================
+   ENDING
+========================================= */
+
+function beginEnding() {
+
+    endingStarted = true;
+
+    sceneMode = "ending";
+
+    camera.position.set(
+        0, 2, 8
+    );
+
+    camera.rotation.set(
+        0, 0, 0
+    );
+
+    playerTarget.copy(
+        camera.position
+    );
+
+    // Hide cabin
+    cabin.visible = false;
+
+    santa.visible = false;
+
+    roofLeft.visible = false;
+    roofRight.visible = false;
+
+    door.visible = false;
+
+    // Hide fireplace
+    flames.forEach(
+        f => f.visible = false
+    );
+
+    fireLight.intensity = 0;
+
+    // Final Christmas tree
+    finalTree.visible = true;
+
+    finalTree.position.set(
+        0, -2, -8
+    );
+
+    finalTree.scale.set(
+        1.2, 1.2, 1.2
+    );
+
+    scene.background = new THREE.Color(
+        0x101a29
+    );
+
+    scene.fog = new THREE.FogExp2(
+        0x101a29,
+        0.025
+    );
+
+    setTimeout(() => {
+
+        const ending = document.getElementById(
+            "ending"
+        );
+
+        ending.style.display = "flex";
+
+        setTimeout(() => {
+
+            ending.style.opacity = "1";
+
+        }, 100);
+
+    }, 1500);
+}
+
+/* =========================================
+   SNOW UPDATE
+========================================= */
+
+function updateSnow(dt) {
+
+    const positions = snow.geometry.attributes
+        .position.array;
+
+    for (let i = 0; i < snowCount; i++) {
+
+        const idx = i * 3;
+
+        positions[idx + 1] -=
+            (2 + Math.random() * 1.5) * dt;
+
+        positions[idx] +=
+            Math.sin(clock.elapsedTime + i) *
+            0.15 * dt;
+
+        if (positions[idx + 1] < 0) {
+
+            positions[idx + 1] = 60;
+
+            positions[idx] =
+                camera.position.x +
+                (Math.random() - 0.5) * 130;
+
+            positions[idx + 2] =
+                camera.position.z +
+                (Math.random() - 0.5) * 130;
+        }
+    }
+
+    snow.geometry.attributes.position
+        .needsUpdate = true;
+}
+
+/* =========================================
+   HINT
+========================================= */
+
+function updateHint() {
+
+    hint.textContent = "";
+
+    if (
+        sceneMode === "outside" &&
+        !dialogueOpen
+    ) {
+
+        const distance = camera.position.distanceTo(
+            new THREE.Vector3(0, 1.7, 4)
+        );
+
+        if (distance < 5) {
+
+            hint.textContent =
+                "Nhấn E để gõ cửa";
+        }
+    }
+}
+
+/* =========================================
+   FIRE ANIMATION
+========================================= */
+
+function updateFire() {
+
+    const t = clock.elapsedTime;
+
+    fireLight.intensity =
+        8 + Math.sin(t * 12) * 1.4 +
+        Math.sin(t * 19) * 0.7;
+
+    flames.forEach((flame, i) => {
+
+        flame.scale.y =
+            0.85 + Math.sin(
+                t * 8 + i
+            ) * 0.2;
+
+        flame.rotation.z =
+            Math.sin(t * 5 + i) * 0.1;
+    });
+}
+
+/* =========================================
+   CAMERA ROTATION
+========================================= */
+
+function updateCamera() {
+
+    if (!dialogueOpen) {
+
+        camera.rotation.order = "YXZ";
+
+        camera.rotation.y = yaw;
+
+        camera.rotation.x = pitch;
+    }
+}
+
+/* =========================================
+   MAIN LOOP
+========================================= */
+
+function animate() {
+
+    requestAnimationFrame(animate);
+
+    const dt = Math.min(
+        clock.getDelta(),
+        0.033
+    );
+
+    updateMovement(dt);
+
+    updateSnow(dt);
+
+    updateFire();
+
+    updateHint();
+
+    updateCamera();
+
+    star.rotation.y =
+        clock.elapsedTime * 0.5;
+
+    renderer.render(
+        scene,
+        camera
+    );
+}
+
+animate();
+
+/* =========================================
+   RESIZE
+========================================= */
+
+window.addEventListener(
+    "resize",
+    () => {
+
+        camera.aspect =
+            window.innerWidth /
+            window.innerHeight;
+
+        camera.updateProjectionMatrix();
+
+        renderer.setSize(
+            window.innerWidth,
+            window.innerHeight
+        );
+
+        renderer.setPixelRatio(
+            Math.min(
+                window.devicePixelRatio,
+                1.7
+            )
+        );
+    }
+);
+
+</script>
+</body>
+</html>
